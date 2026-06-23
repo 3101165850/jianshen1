@@ -35,4 +35,34 @@ router.put('/password', require('../middleware/auth'), async (req, res) => {
   res.json({ ok: true });
 });
 
+// 忘记密码 —— 生成6位验证码（30分钟有效）
+router.post('/forgot-password', (req, res) => {
+  const { email } = req.body;
+  if (!email) return res.status(400).json({ error: '请输入邮箱' });
+  const users = db.getUsers();
+  const idx = users.findIndex(u => u.email === email);
+  if (idx === -1) return res.status(400).json({ error: '该邮箱未注册' });
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  users[idx].resetCode = code;
+  users[idx].resetExpiry = Date.now() + 30 * 60 * 1000;
+  db.saveUsers(users);
+  // 返回验证码（无邮件服务时直接展示给用户）
+  res.json({ ok: true, code });
+});
+
+// 重置密码 —— 验证码 + 新密码
+router.post('/reset-password', async (req, res) => {
+  const { email, code, newPassword } = req.body;
+  if (!email || !code || !newPassword) return res.status(400).json({ error: '信息不完整' });
+  const users = db.getUsers();
+  const idx = users.findIndex(u => u.email === email);
+  if (idx === -1 || users[idx].resetCode !== code || Date.now() > users[idx].resetExpiry)
+    return res.status(400).json({ error: '验证码无效或已过期' });
+  users[idx].passwordHash = await bcrypt.hash(newPassword, 10);
+  delete users[idx].resetCode;
+  delete users[idx].resetExpiry;
+  db.saveUsers(users);
+  res.json({ ok: true });
+});
+
 module.exports = router;

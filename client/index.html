@@ -10,6 +10,10 @@
   .card { backdrop-filter: blur(16px); background: rgba(255,255,255,0.95); }
   .fade-in { animation: fadeIn .4s ease; }
   @keyframes fadeIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  .inp { width:100%; padding:.75rem 1rem; border-radius:.75rem; border:1px solid #e5e7eb; font-size:.875rem; outline:none; }
+  .inp:focus { box-shadow:0 0 0 2px #a5b4fc; }
+  .btn-main { width:100%; padding:.75rem; background:#6366f1; color:#fff; border-radius:.75rem; font-weight:500; border:none; cursor:pointer; transition:.2s; }
+  .btn-main:hover { background:#4f46e5; }
 </style>
 </head>
 <body class="flex items-center justify-center p-4">
@@ -20,78 +24,157 @@
     <p class="text-gray-500 text-sm mt-1">记录每一天的成长</p>
   </div>
 
-  <!-- Tabs -->
-  <div class="flex rounded-xl bg-gray-100 p-1 mb-6">
-    <button onclick="switchTab('login')" id="tab-login" class="flex-1 py-2 rounded-lg text-sm font-medium transition-all bg-white shadow text-indigo-600">登录</button>
-    <button onclick="switchTab('register')" id="tab-register" class="flex-1 py-2 rounded-lg text-sm font-medium transition-all text-gray-500">注册</button>
+  <!-- 主面板：登录/注册 -->
+  <div id="panel-main">
+    <div class="flex rounded-xl bg-gray-100 p-1 mb-6">
+      <button onclick="switchTab('login')" id="tab-login" class="flex-1 py-2 rounded-lg text-sm font-medium transition-all bg-white shadow text-indigo-600">登录</button>
+      <button onclick="switchTab('register')" id="tab-register" class="flex-1 py-2 rounded-lg text-sm font-medium transition-all text-gray-500">注册</button>
+    </div>
+
+    <!-- 登录 -->
+    <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+      <input type="email" id="login-email" placeholder="邮箱地址" required class="inp">
+      <input type="password" id="login-pwd" placeholder="密码" required class="inp">
+      <button type="submit" class="btn-main">登录</button>
+      <div class="text-center">
+        <button type="button" onclick="showForgot()" class="text-xs text-indigo-400 hover:text-indigo-600">忘记密码？</button>
+      </div>
+    </form>
+
+    <!-- 注册 -->
+    <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+      <input type="text" id="reg-name" placeholder="用户名" required class="inp">
+      <input type="email" id="reg-email" placeholder="邮箱地址" required class="inp">
+      <input type="password" id="reg-pwd" placeholder="密码（至少6位）" minlength="6" required class="inp">
+      <button type="submit" class="btn-main">创建账号</button>
+    </form>
   </div>
 
-  <!-- Login Form -->
-  <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
-    <input type="email" id="login-email" placeholder="邮箱地址" required
-      class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm">
-    <input type="password" id="login-pwd" placeholder="密码" required
-      class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm">
-    <button type="submit" class="w-full py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-medium transition-all">登录</button>
-  </form>
+  <!-- 忘记密码面板 -->
+  <div id="panel-forgot" class="hidden">
+    <button onclick="backToLogin()" class="text-xs text-gray-400 hover:text-gray-600 mb-4 flex items-center gap-1">← 返回登录</button>
+    <h2 class="font-bold text-lg mb-4">找回密码</h2>
 
-  <!-- Register Form -->
-  <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
-    <input type="text" id="reg-name" placeholder="用户名" required
-      class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm">
-    <input type="email" id="reg-email" placeholder="邮箱地址" required
-      class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm">
-    <input type="password" id="reg-pwd" placeholder="密码（至少6位）" minlength="6" required
-      class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm">
-    <button type="submit" class="w-full py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-medium transition-all">创建账号</button>
-  </form>
+    <!-- Step1：输入邮箱 -->
+    <div id="forgot-step1">
+      <p class="text-sm text-gray-500 mb-4">输入注册邮箱，系统将生成验证码</p>
+      <form onsubmit="handleForgot(event)" class="space-y-4">
+        <input type="email" id="forgot-email" placeholder="注册邮箱" required class="inp">
+        <button type="submit" class="btn-main">获取验证码</button>
+      </form>
+    </div>
 
-  <p id="msg" class="text-center text-sm mt-4 text-red-500 hidden"></p>
+    <!-- Step2：输入验证码+新密码 -->
+    <div id="forgot-step2" class="hidden">
+      <div id="code-display" class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 mb-4 text-center">
+        <p class="text-xs text-gray-500 mb-1">你的验证码（30分钟内有效）</p>
+        <p id="code-value" class="text-3xl font-bold text-indigo-600 tracking-widest"></p>
+      </div>
+      <form onsubmit="handleReset(event)" class="space-y-4">
+        <input type="text" id="reset-code" placeholder="输入6位验证码" maxlength="6" required class="inp text-center text-xl tracking-widest">
+        <input type="password" id="reset-pwd" placeholder="新密码（至少6位）" minlength="6" required class="inp">
+        <input type="password" id="reset-pwd2" placeholder="确认新密码" required class="inp">
+        <button type="submit" class="btn-main">重置密码</button>
+      </form>
+    </div>
+  </div>
+
+  <p id="msg" class="text-center text-sm mt-4 hidden"></p>
 </div>
 
 <script src="js/config.js"></script>
 <script>
   if (localStorage.getItem('token')) location.href = 'app.html';
-  const apiBase = () => (window.API_BASE || '');
+  var forgotEmail = '';
 
-  function switchTab(tab) {
-    const isLogin = tab === 'login';
-    document.getElementById('form-login').classList.toggle('hidden', !isLogin);
-    document.getElementById('form-register').classList.toggle('hidden', isLogin);
-    document.getElementById('tab-login').className = `flex-1 py-2 rounded-lg text-sm font-medium transition-all ${isLogin ? 'bg-white shadow text-indigo-600' : 'text-gray-500'}`;
-    document.getElementById('tab-register').className = `flex-1 py-2 rounded-lg text-sm font-medium transition-all ${!isLogin ? 'bg-white shadow text-indigo-600' : 'text-gray-500'}`;
-  }
+  function apiBase() { return window.API_BASE || ''; }
 
   function showMsg(msg, ok) {
-    const el = document.getElementById('msg');
-    el.textContent = msg; el.className = `text-center text-sm mt-4 ${ok ? 'text-green-500' : 'text-red-500'}`;
+    var el = document.getElementById('msg');
+    el.textContent = msg;
+    el.className = 'text-center text-sm mt-4 ' + (ok ? 'text-green-500' : 'text-red-500');
     el.classList.remove('hidden');
+  }
+
+  function switchTab(tab) {
+    var isLogin = tab === 'login';
+    document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+    document.getElementById('form-register').classList.toggle('hidden', isLogin);
+    document.getElementById('tab-login').className = 'flex-1 py-2 rounded-lg text-sm font-medium transition-all ' + (isLogin ? 'bg-white shadow text-indigo-600' : 'text-gray-500');
+    document.getElementById('tab-register').className = 'flex-1 py-2 rounded-lg text-sm font-medium transition-all ' + (!isLogin ? 'bg-white shadow text-indigo-600' : 'text-gray-500');
+    document.getElementById('msg').classList.add('hidden');
+  }
+
+  function showForgot() {
+    document.getElementById('panel-main').classList.add('hidden');
+    document.getElementById('panel-forgot').classList.remove('hidden');
+    document.getElementById('msg').classList.add('hidden');
+  }
+
+  function backToLogin() {
+    document.getElementById('panel-forgot').classList.add('hidden');
+    document.getElementById('panel-main').classList.remove('hidden');
+    document.getElementById('forgot-step1').classList.remove('hidden');
+    document.getElementById('forgot-step2').classList.add('hidden');
+    document.getElementById('msg').classList.add('hidden');
   }
 
   async function handleLogin(e) {
     e.preventDefault();
     try {
-      const res = await fetch(apiBase() + '/api/auth/login', { method:'POST', mode:'cors', headers:{'Content-Type':'application/json'},
+      var res = await fetch(apiBase() + '/api/auth/login', { method:'POST', mode:'cors', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ email: document.getElementById('login-email').value, password: document.getElementById('login-pwd').value }) });
-      const data = await res.json();
+      var data = await res.json();
       if (!res.ok) return showMsg(data.error || '登录失败');
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
       location.href = 'app.html';
-    } catch { showMsg('无法连接服务器，请检查后端地址配置'); }
+    } catch { showMsg('无法连接服务器'); }
   }
 
   async function handleRegister(e) {
     e.preventDefault();
     try {
-      const res = await fetch(apiBase() + '/api/auth/register', { method:'POST', mode:'cors', headers:{'Content-Type':'application/json'},
+      var res = await fetch(apiBase() + '/api/auth/register', { method:'POST', mode:'cors', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ username: document.getElementById('reg-name').value, email: document.getElementById('reg-email').value, password: document.getElementById('reg-pwd').value }) });
-      const data = await res.json();
+      var data = await res.json();
       if (!res.ok) return showMsg(data.error || '注册失败');
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
       location.href = 'app.html';
-    } catch { showMsg('无法连接服务器，请检查后端地址配置'); }
+    } catch { showMsg('无法连接服务器'); }
+  }
+
+  async function handleForgot(e) {
+    e.preventDefault();
+    forgotEmail = document.getElementById('forgot-email').value;
+    try {
+      var res = await fetch(apiBase() + '/api/auth/forgot-password', { method:'POST', mode:'cors', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ email: forgotEmail }) });
+      var data = await res.json();
+      if (!res.ok) return showMsg(data.error || '发送失败');
+      // 显示验证码（无邮件服务时直接展示）
+      document.getElementById('code-value').textContent = data.code;
+      document.getElementById('forgot-step1').classList.add('hidden');
+      document.getElementById('forgot-step2').classList.remove('hidden');
+      document.getElementById('msg').classList.add('hidden');
+    } catch { showMsg('无法连接服务器'); }
+  }
+
+  async function handleReset(e) {
+    e.preventDefault();
+    var code = document.getElementById('reset-code').value;
+    var pwd  = document.getElementById('reset-pwd').value;
+    var pwd2 = document.getElementById('reset-pwd2').value;
+    if (pwd !== pwd2) return showMsg('两次密码不一致');
+    try {
+      var res = await fetch(apiBase() + '/api/auth/reset-password', { method:'POST', mode:'cors', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ email: forgotEmail, code, newPassword: pwd }) });
+      var data = await res.json();
+      if (!res.ok) return showMsg(data.error || '重置失败');
+      showMsg('密码重置成功，请重新登录 ✓', true);
+      setTimeout(backToLogin, 1500);
+    } catch { showMsg('无法连接服务器'); }
   }
 </script>
 </body>
