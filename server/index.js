@@ -73,13 +73,11 @@ app.get('*', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 
-db.connect()
-  .then(() => {
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`✅ 自律记录系统已启动: http://localhost:${PORT}`);
-    });
-  })
-  .catch(err => {
-    console.error('❌ 数据库连接失败：', err.message);
-    process.exit(1);
-  });
+// 本地/VPS 直接运行时启动服务器；Vercel serverless 直接导入 app
+if (require.main === module) {
+  db.connect()
+    .then(() => app.listen(PORT, '0.0.0.0', () => console.log(`✅ 自律记录系统已启动: http://localhost:${PORT}`)))
+    .catch(err => { console.error('❌ 数据库连接失败：', err.message); process.exit(1); });
+}
+
+module.exports = app;
